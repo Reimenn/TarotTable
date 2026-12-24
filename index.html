@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#0f1114" />
-  <title>Arcana — 塔罗牌桌</title>
+  <title>塔罗牌桌</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600&display=swap" rel="stylesheet" />
@@ -45,8 +45,7 @@
       <button class="action" id="arrange" title="按系列和序号整理" data-i18n-title="arrangeTip" tabindex="-1"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16M8 4v4m8 2v4m-8 2v4"/></svg><span data-i18n="arrange">整理</span></button>
       <button class="action" id="flipAll" title="全部翻开" tabindex="-1"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg><span>全部翻开</span></button>
       <div class="toolbar-spacer"></div>
-      <span class="counter"><b id="count">78</b> / 78 <span data-i18n="cards">张牌</span></span>
-      <select class="action language-select" id="language" aria-label="语言" data-i18n-aria="language">
+      <select class="action language-select" id="language" aria-label="语言" data-i18n-aria="language" tabindex="-1">
         <option value="zh-CN" lang="zh-CN">中文</option>
         <option value="en" lang="en">English</option>
       </select>
@@ -58,6 +57,7 @@
     <div id="table"></div>
   </main>
 </div>
+<script src="i18n.js"></script>
 <script src="script.js"></script>
 </body>
 </html>
