@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0f1114" />
+  <title>Arcana — 塔罗牌桌</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <svg class="brand-mark" width="36" height="36" viewBox="0 0 36 36" aria-hidden="true" focusable="false">
+        <g fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="7" y="5" width="17" height="25" rx="2.5" transform="rotate(-17 15.5 17.5)" opacity=".55"/>
+          <rect x="13" y="5" width="17" height="26" rx="2.5" fill="var(--surface)"/>
+          <path d="M16.5 9h3m4 18h3" opacity=".55"/>
+          <path d="M21.5 12.5c.65 3.2 1.8 4.35 5 5.5-3.2 1.15-4.35 2.3-5 5.5-.65-3.2-1.8-4.35-5-5.5 3.2-1.15 4.35-2.3 5-5.5Z" fill="currentColor" stroke="none"/>
+        </g>
+      </svg>
+      <span class="brand-name" lang="en">Tarot Table</span>
+    </div>
+    <nav class="toolbar" aria-label="牌桌工具" data-i18n-aria="tools">
+      <details class="filter-menu">
+        <summary class="action filter-trigger" tabindex="-1"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h18l-7 8v5l-4 2v-7Z"/></svg><span data-i18n="filter">筛选牌组</span><svg class="filter-chevron" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></summary>
+        <div class="filter-panel">
+          <span class="filter-heading" data-i18n="groups">牌组</span>
+          <div class="filters">
+            <label class="filter"><input type="checkbox" data-group="major" checked><span data-i18n="major">大阿卡那</span></label>
+            <label class="filter"><input type="checkbox" data-group="Wands" checked><span data-i18n="Wands">权杖</span></label>
+            <label class="filter"><input type="checkbox" data-group="Cups" checked><span data-i18n="Cups">圣杯</span></label>
+            <label class="filter"><input type="checkbox" data-group="Swords" checked><span data-i18n="Swords">宝剑</span></label>
+            <label class="filter"><input type="checkbox" data-group="Pentacles" checked><span data-i18n="Pentacles">星币</span></label>
+          </div>
+          <label class="filter reverse"><input id="reversals" type="checkbox" checked><span data-i18n="reversals">允许逆位</span></label>
+        </div>
+      </details>
+      <span class="separator"></span>
+      <button class="action" id="shuffle" title="随机洗牌" data-i18n-title="shuffleTip" tabindex="-1"><svg viewBox="0 0 24 24"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg><span data-i18n="shuffle">洗牌</span></button>
+      <button class="action" id="fan" title="扇形展开" data-i18n-title="fanTip" tabindex="-1"><svg viewBox="0 0 24 24"><path d="M3 19 6 6l12-3M6 19l3-12m1 12 2-13m2 13V4m2 15 2-14m2 14 2-11"/></svg><span data-i18n="fan">扇形</span></button>
+      <button class="action" id="arrange" title="按系列和序号整理" data-i18n-title="arrangeTip" tabindex="-1"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16M8 4v4m8 2v4m-8 2v4"/></svg><span data-i18n="arrange">整理</span></button>
+      <button class="action" id="flipAll" title="全部翻开" tabindex="-1"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg><span>全部翻开</span></button>
+      <div class="toolbar-spacer"></div>
+      <span class="counter"><b id="count">78</b> / 78 <span data-i18n="cards">张牌</span></span>
+      <select class="action language-select" id="language" aria-label="语言" data-i18n-aria="language">
+        <option value="zh-CN" lang="zh-CN">中文</option>
+        <option value="en" lang="en">English</option>
+      </select>
+    </nav>
+  </header>
+  <main id="viewport">
+    <div class="view-controls"><button class="action" id="resetView" title="视野归位" data-i18n-title="reset" tabindex="-1"><svg viewBox="0 0 24 24"><path d="M4 4h6M4 4v6M20 20h-6M20 20v-6M4 4l6 6m10 10-6-6"/></svg><span data-i18n="reset">视野归位</span></button></div>
+    <div class="hint"><kbd data-i18n="rightDrag">右键拖动</kbd><span data-i18n="pan">移动视角</span> <span style="color:#5f646d">·</span> <kbd data-i18n="leftDrag">左键拖动</kbd><span data-i18n="move">移动卡牌</span></div>
+    <div id="table"></div>
+  </main>
+</div>
+<script src="script.js"></script>
+</body>
+</html>
