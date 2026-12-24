@@ -26,7 +26,7 @@
     </div>
     <nav class="toolbar" aria-label="牌桌工具" data-i18n-aria="tools">
       <details class="filter-menu">
-        <summary class="action filter-trigger" tabindex="-1"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h18l-7 8v5l-4 2v-7Z"/></svg><span data-i18n="filter">筛选牌组</span><svg class="filter-chevron" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></summary>
+        <summary class="action filter-trigger" tabindex="-1"><img src="Icons/filter.svg" alt=""><span data-i18n="filter">筛选牌组</span><svg class="filter-chevron" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></summary>
         <div class="filter-panel">
           <span class="filter-heading" data-i18n="groups">牌组</span>
           <div class="filters">
@@ -40,11 +40,12 @@
         </div>
       </details>
       <span class="separator"></span>
-      <button class="action" id="shuffle" title="随机洗牌" data-i18n-title="shuffleTip" tabindex="-1"><svg viewBox="0 0 24 24"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg><span data-i18n="shuffle">洗牌</span></button>
-      <button class="action" id="fan" title="扇形展开" data-i18n-title="fanTip" tabindex="-1"><svg viewBox="0 0 24 24"><path d="M3 19 6 6l12-3M6 19l3-12m1 12 2-13m2 13V4m2 15 2-14m2 14 2-11"/></svg><span data-i18n="fan">扇形</span></button>
-      <button class="action" id="arrange" title="按系列和序号整理" data-i18n-title="arrangeTip" tabindex="-1"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16M8 4v4m8 2v4m-8 2v4"/></svg><span data-i18n="arrange">整理</span></button>
-      <button class="action" id="flipAll" title="全部翻开" tabindex="-1"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg><span>全部翻开</span></button>
+      <button class="action" id="shuffle" title="随机洗牌" data-i18n-title="shuffleTip" tabindex="-1"><img src="Icons/random.svg" alt=""><span data-i18n="shuffle">洗牌</span></button>
+      <button class="action" id="fan" title="扇形展开" data-i18n-title="fanTip" tabindex="-1"><img src="Icons/sector.svg" alt=""><span data-i18n="fan">扇形</span></button>
+      <button class="action" id="arrange" title="按系列和序号整理" data-i18n-title="arrangeTip" tabindex="-1"><img src="Icons/tidy.svg" alt=""><span data-i18n="arrange">整理</span></button>
+      <button class="action" id="flipAll" title="全部翻开" tabindex="-1"><img src="Icons/visible.svg" alt=""><span>全部翻开</span></button>
       <div class="toolbar-spacer"></div>
+      <img class="language-icon" src="Icons/language.svg" alt="" aria-hidden="true">
       <select class="action language-select" id="language" aria-label="语言" data-i18n-aria="language" tabindex="-1">
         <option value="zh-CN" lang="zh-CN">中文</option>
         <option value="en" lang="en">English</option>

@@ -93,7 +93,8 @@ header {
 .action:focus-visible, .filter input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
 .action:focus:not(:focus-visible) { outline: none }
 .language-select { display: inline-block }
-.action svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 1.5 }
+.action img { width: 14px; height: 14px; filter: brightness(0) invert(.85) }
+.language-icon { width: 18px; height: 18px; margin-right: -6px; opacity: .82; filter: brightness(0) saturate(100%) invert(79%) sepia(8%) saturate(652%) hue-rotate(177deg) brightness(91%) }
 .toolbar-spacer { flex: 1 }
 
 main {
