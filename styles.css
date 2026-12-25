@@ -14,9 +14,6 @@
     --card-label-text: #eceef2;
     --card-label-stroke: #d2d6dd;
     --card-label-bg: rgba(15, 17, 20, .72);
-    --layout-card-gap-x: 18px;
-    --layout-card-gap-y: 22px;
-    --layout-jitter: 12px;
     --card-layout-duration: .82s;
     --card-flip-duration: .52s;
 }

@@ -1,15 +1,29 @@
 (() => {
-// 可调参数：布局尺寸应与 styles.css 中对应的卡牌变量保持一致。
-const CARD_WIDTH = 98;
-const CARD_HEIGHT = 154;
-const CARD_LAYOUT_GAP_X = 18;
-const CARD_LAYOUT_GAP_Y = 22;
+// ===== 可调参数：以下布局尺度只由“牌的数量”决定，与窗口大小无关 =====
+
+// 卡牌尺寸兜底值（优先读取 styles.css 的 --card-width / --card-height）。
+const CARD_WIDTH = 110;
+const CARD_HEIGHT = 190;
+
+// 布局抖动（每次随机偏移的幅度，px）与默认随机旋转范围（deg）。
 const CARD_LAYOUT_JITTER = 12;
 const CARD_ARRANGE_ROTATION = 12;
 
-// 洗牌区域距视口边缘的留白（px）与随机旋转范围（deg）。
-const CARD_SHUFFLE_MARGIN = { x: 120, y: 90, right: 230, bottom: 280 };
-const SHUFFLE_ROTATION = 34;
+// 由牌数推算行列数时使用的宽高比：列数 ≈ sqrt(牌数 × 该值)，越大越横向摊开。
+const LAYOUT_GRID_ASPECT = 1.9;
+
+// —— 默认摊牌（首屏 / 切换牌组筛选）——
+const SPREAD_COLUMN_SPACING = 1.12;  // 相邻列中心间距 = 卡宽 × 该值（<1 为叠放）
+const SPREAD_ROW_SPACING = 0.62;     // 相邻行中心间距 = 卡高 × 该值（<1 为叠放）
+
+// —— 整理（#arrange）：按牌组分行、按序号分列 ——
+const ARRANGE_COLUMN_SPACING = 0.58; // 同行相邻牌中心间距 = 卡宽 × 该值（<1 为叠放）
+const ARRANGE_ROW_SPACING = 0.80;    // 相邻两行中心间距 = 卡高 × 该值
+
+// —— 洗牌（#shuffle）：随机散布区域的面积随牌数增长 ——
+const SHUFFLE_AREA_PER_CARD =7000;  // 每张牌分摊的散布面积（px²），越小越集中
+const SHUFFLE_AREA_ASPECT = 1.8;     // 散布区域宽高比（宽 / 高）
+const SHUFFLE_ROTATION = 34;         // 随机旋转范围（deg）
 
 // 允许逆位时，每张牌成为逆位牌的概率。
 const REVERSED_CARD_PROBABILITY = 0.5;
@@ -19,8 +33,10 @@ const ZOOM_MIN = 0.65;
 const ENABLE_TABLE_ZOOM = false;
 const ZOOM_STEP = 0.06;
 
-// 扇形展开的半角（度）。
-const FAN_HALF_ANGLE = 16;
+// —— 扇形（#fan）：半径随牌数线性增长 ——
+const FAN_HALF_ANGLE = 16;           // 扇形张角的一半（度）
+const FAN_RADIUS_PER_CARD = 34;      // 每张牌贡献的半径（px）：牌越多扇形越大
+const FAN_MIN_RADIUS = 300;          // 半径下限（px）：牌极少时也保持一点弧度
 
   const major = [
     '00-TheFool','01-TheMagician','02-TheHighPriestess','03-TheEmpress','04-TheEmperor','05-TheHierophant',
@@ -34,9 +50,13 @@ const FAN_HALF_ANGLE = 16;
 
   // 每次位置扰动独立随机；转换为 px 以匹配 CSS 自定义属性。
   const cssPixels = name => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0;
-  const layoutGapX = () => cssPixels('--layout-card-gap-x');
-  const layoutGapY = () => cssPixels('--layout-card-gap-y');
-  const layoutJitter = () => cssPixels('--layout-jitter');
+  // 卡牌实际尺寸以 CSS 变量为准，读取不到时回退到文件开头的常量。
+  const cardSize = () => ({ width: cssPixels('--card-width') || CARD_WIDTH, height: cssPixels('--card-height') || CARD_HEIGHT });
+  // 只按牌的数量推算行列数：列数 ≈ sqrt(数量 × 宽高比)。
+  const gridFor = (count, aspect) => {
+    const cols = Math.max(1, Math.round(Math.sqrt(Math.max(1, count) * aspect)));
+    return { cols, rows: Math.max(1, Math.ceil(count / cols)) };
+  };
   const table=document.querySelector('#table'),viewport=document.querySelector('#viewport'),flipButton=document.querySelector('#flipAll');
   function startCardDrag(e) {
     if (e.button !== 0 || cardDrag || e.target.closest('.flip-btn')) return;
@@ -53,6 +73,8 @@ const FAN_HALF_ANGLE = 16;
     };
     el.setPointerCapture(e.pointerId);
   }
+  // 上次使用的排布模式：'shuffle' | 'fan' | 'arrange'。切换牌组筛选时会重新应用它。
+  let layoutMode = 'shuffle';
   let current=[],offset={x:0,y:0},zoom=1,selected=null,cardDrag=null,pan=null,z=2,allFaceUp=false,enabled={major:true,Wands:true,Cups:true,Swords:true,Pentacles:true};
   const size=()=>({w:viewport.clientWidth,h:viewport.clientHeight});
   function renderTransform(){table.style.transform=`translate(${offset.x}px,${offset.y}px) scale(${zoom})`}
@@ -63,12 +85,18 @@ const FAN_HALF_ANGLE = 16;
     el.querySelector('.card-front img').alt=name;
     el.querySelector('.card-back img').alt=t('cardBack');
   }
-  // 自动整理时根据牌尺寸、CSS 间距与抖动范围计算位置。
-  function positions(){let {w,h}=size(),gapX=layoutGapX(),gapY=layoutGapY(),jitter=layoutJitter(),cols=Math.max(5,Math.floor((w-150)/(CARD_WIDTH+gapX))),rows=Math.ceil(current.length/cols),spreadX=Math.min(CARD_WIDTH+gapX,(w-140)/Math.min(cols,9)),spreadY=Math.min(CARD_HEIGHT*.62+gapY,Math.max(58,(h-190)/Math.max(2,rows)));
-  return current.map((c,i)=>{let col=i%cols,row=Math.floor(i/cols);
-  let x=w/2+(col-(Math.min(cols,current.length-row*cols)-1)/2)*spreadX-CARD_WIDTH/2+(Math.random()*jitter-jitter/2);
-  let y=h/2-rows*spreadY/2+row*spreadY-CARD_HEIGHT/2+(Math.random()*jitter-jitter/2);
-  return {x,y,rot:(Math.random()-.5)*CARD_ARRANGE_ROTATION}})}
+  // 默认摊牌：行列数与间距只由牌的数量决定（窗口大小仅用于把整体居中）。
+  function positions() {
+    const {w,h}=size();
+    const {width:cardW,height:cardH}=cardSize();
+    const {cols,rows}=gridFor(current.length,LAYOUT_GRID_ASPECT);
+    const spreadX=cardW*SPREAD_COLUMN_SPACING;
+    const spreadY=cardH*SPREAD_ROW_SPACING;
+    const jitter=CARD_LAYOUT_JITTER;
+    return current.map((c,i)=>{let col=i%cols,row=Math.floor(i/cols);
+    let x=w/2+(col-(Math.min(cols,current.length-row*cols)-1)/2)*spreadX-cardW/2+(Math.random()*jitter-jitter/2);
+    let y=h/2-rows*spreadY/2+row*spreadY-cardH/2+(Math.random()*jitter-jitter/2);
+    return {x,y,rot:(Math.random()-.5)*CARD_ARRANGE_ROTATION}})}
   tarotI18n.init(() => {
     updateFlipLabel();
     const byId=new Map(current.map(card=>[card.id,card]));
@@ -199,15 +227,20 @@ const FAN_HALF_ANGLE = 16;
   document.addEventListener('pointerup', finishPointer);
   document.addEventListener('pointercancel', finishPointer);
   document.addEventListener('pointerdown',e=>{if(!e.target.closest('.card, #language'))setSelection(null)});
-  function filterCards(){enabled={};
+  // 重新应用上次使用的排布模式（首次加载与切换牌组筛选时调用）。
+  function applyLayout(animate = true) {
+    if (layoutMode === 'fan') fanCards(animate);
+    else if (layoutMode === 'arrange') arrangeCards(animate);
+    else shuffleCards(animate);
+  }
+  function filterCards(){
+  enabled={};
   document.querySelectorAll('[data-group]').forEach(input=>enabled[input.dataset.group]=input.checked);
   current=cards.filter(c=>enabled[c.group]).map(c=>({...c,face:false,reversed:false,z:1}));
-  updateFlipLabel();
   offset={x:0,y:0};
   zoom=1;
   renderTransform();
-  draw();
-  setSelection(null);
+  applyLayout(false);
   }
   document.querySelectorAll('[data-group]').forEach(i=>i.addEventListener('change',filterCards));
   function animateLayout(){const elements=new Map([...table.querySelectorAll('.card')].map(el=>[el.dataset.id,el]));
@@ -221,13 +254,20 @@ const FAN_HALF_ANGLE = 16;
   el.classList.toggle('reversed',!!c.reversed);
   updateCardCopy(el,c)});
   setSelection(null)})}
-  // 洗牌：移至随机桌面位置、自动背面朝上，并按概率设置逆位。
-  function shuffleCards() {
+  // 提交排布结果：按钮操作带过渡动画；切换筛选时直接按最终位置重绘，避免无意义的飞牌动画。
+  function commitLayout(animate = true) {
+    if (animate) { animateLayout(); return; }
+    draw();
+    setSelection(null);
+  }
+  // 洗牌：散布区域的面积 = 每张牌分摊面积 × 牌数，与窗口大小无关（窗口只用于居中）。
+  function shuffleCards(animate = true) {
+    layoutMode = 'shuffle';
     const {w, h} = size();
-    const cardWidth = cssPixels('--card-width') || CARD_WIDTH;
-    const cardHeight = cssPixels('--card-height') || CARD_HEIGHT;
-    const spreadX = Math.max(100, w - CARD_SHUFFLE_MARGIN.x - CARD_SHUFFLE_MARGIN.right);
-    const spreadY = Math.max(100, h - CARD_SHUFFLE_MARGIN.y - CARD_SHUFFLE_MARGIN.bottom);
+    const {width: cardWidth, height: cardHeight} = cardSize();
+    const area = Math.max(1, current.length) * SHUFFLE_AREA_PER_CARD;
+    const spreadX = Math.sqrt(area * SHUFFLE_AREA_ASPECT);
+    const spreadY = Math.sqrt(area / SHUFFLE_AREA_ASPECT);
     current.forEach(c => {
       c.face = false;
       c.reversed = document.querySelector('#reversals').checked && Math.random() < REVERSED_CARD_PROBABILITY;
@@ -237,27 +277,26 @@ const FAN_HALF_ANGLE = 16;
       c.z = ++z;
     });
     updateFlipLabel();
-    animateLayout();
+    commitLayout(animate);
   }
-  document.querySelector('#shuffle').addEventListener('click', shuffleCards);
-  document.querySelector('#arrange').addEventListener('click', () => {
+  document.querySelector('#shuffle').addEventListener('click', () => shuffleCards());
+  // 整理：按牌组分行、序号分列，行距/列距只由卡牌尺寸与牌数决定，与窗口大小无关。
+  function arrangeCards(animate = true) {
+    layoutMode = 'arrange';
     const groupOrder = {major: 0, Wands: 1, Cups: 2, Swords: 3, Pentacles: 4};
     const groups = Object.keys(groupOrder).filter(group => current.some(card => card.group === group));
     const {w, h} = size();
-    const cardWidth = cssPixels('--card-width') || CARD_WIDTH;
-    const cardHeight = cssPixels('--card-height') || CARD_HEIGHT;
-    const gapX = layoutGapX();
-    const rowGap = layoutGapY() + 28;
-    const rowHeight = cardHeight + rowGap;
-    const firstRowY = h / 2 - (groups.length - 1) * rowHeight / 2;
+    const {width: cardWidth, height: cardHeight} = cardSize();
+    const colStep = cardWidth * ARRANGE_COLUMN_SPACING;
+    const rowStep = cardHeight * ARRANGE_ROW_SPACING;
+    const firstRowY = h / 2 - (groups.length - 1) * rowStep / 2;
     const arranged = [];
     groups.forEach((group, row) => {
       const cardsInRow = current.filter(card => card.group === group).sort((a, b) => a.order - b.order);
-      const spreadX = Math.min(cardWidth + gapX, (w - 120) / Math.max(1, cardsInRow.length));
-      const rowWidth = (cardsInRow.length - 1) * spreadX;
+      const rowWidth = (cardsInRow.length - 1) * colStep;
       cardsInRow.forEach((card, column) => {
-        card.x = w / 2 + column * spreadX - rowWidth / 2 - cardWidth / 2;
-        card.y = firstRowY + row * rowHeight - cardHeight / 2;
+        card.x = w / 2 + column * colStep - rowWidth / 2 - cardWidth / 2;
+        card.y = firstRowY + row * rowStep - cardHeight / 2;
         card.rot = 0;
         card.face = true;
         card.reversed = false;
@@ -267,25 +306,21 @@ const FAN_HALF_ANGLE = 16;
     });
     current = arranged;
     updateFlipLabel();
-    animateLayout();
-  });
-  document.querySelector('#fan').addEventListener('click', () => {
+    commitLayout(animate);
+  }
+  document.querySelector('#arrange').addEventListener('click', () => arrangeCards());
+  // 扇形：半径只随牌的数量增长，不再受窗口大小限制（窗口只用于居中）。
+  function fanCards(animate = true) {
+    layoutMode = 'fan';
     // Fisher–Yates 打乱顺序，再沿圆弧依次发牌。
     for (let i = current.length - 1;i > 0;i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [current[i], current[j]] = [current[j], current[i]];
     }
     const {w, h} = size();
-    const sample = table.querySelector('.card');
-    const cardWidth = sample?.offsetWidth || CARD_WIDTH;
-    const cardHeight = sample?.offsetHeight || CARD_HEIGHT;
+    const {width: cardWidth, height: cardHeight} = cardSize();
     const halfAngle = FAN_HALF_ANGLE * Math.PI / 180;
-    const paddingX = (cardWidth + cardHeight * Math.sin(halfAngle)) / 2 + 12;
-    const paddingY = (cardHeight + cardWidth * Math.sin(halfAngle)) / 2 + 12;
-    const radius = Math.max(0, Math.min(
-      (w / 2 - paddingX) / Math.sin(halfAngle),
-      (h - paddingY * 2) / (1 - Math.cos(halfAngle))
-    ));
+    const radius = Math.max(FAN_MIN_RADIUS, current.length * FAN_RADIUS_PER_CARD);
     const centerY = h / 2 + radius * (1 + Math.cos(halfAngle)) / 2;
     const allowReversals = document.querySelector('#reversals').checked;
     current.forEach((card, i) => {
@@ -298,8 +333,9 @@ const FAN_HALF_ANGLE = 16;
       card.z = ++z;
     });
     updateFlipLabel();
-    animateLayout();
-  });
+    commitLayout(animate);
+  }
+  document.querySelector('#fan').addEventListener('click', () => fanCards());
   viewport.addEventListener('contextmenu',e=>e.preventDefault());
   viewport.addEventListener('pointerdown',e=>{if(e.button===2){pan={x:e.clientX,y:e.clientY,ox:offset.x,oy:offset.y};
   viewport.setPointerCapture(e.pointerId)}else if(e.target===viewport||e.target===table)setSelection(null)});
@@ -309,6 +345,5 @@ const FAN_HALF_ANGLE = 16;
   updateFlipLabel()});
   window.addEventListener('resize',()=>{if(!current.some(c=>c.x!==undefined)){draw()}});
   filterCards();
-  shuffleCards();
 
 })();
