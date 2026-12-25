@@ -113,7 +113,7 @@ const FAN_HALF_ANGLE = 16;
       el.style.zIndex=++z;
       const button=document.createElement('button');
       button.className='flip-btn';
-      button.innerHTML=`<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 7h10l-3-3m3 3-3 3M17 17H7l3 3m-3-3 3-3"/></svg><span>${t('flip')}</span>`;
+      button.innerHTML=`<img src="Icons/flip.svg" alt=""><span>${t('flip')}</span>`;
       button.addEventListener('pointerdown',e=>e.stopPropagation());
       button.addEventListener('click',e=>{e.stopPropagation();toggleCard(el)});
       button.tabIndex=-1;
@@ -129,6 +129,7 @@ const FAN_HALF_ANGLE = 16;
     const text=t(allFaceUp?'flipBack':'flipAll');
     flipButton.querySelector('span').textContent=text;
     flipButton.title=text;
+    flipButton.querySelector('img').src=`Icons/${allFaceUp?'unvisible':'visible'}.svg`;
   }
   function toggleCard(el) {
     const item=current.find(card=>card.id===el.dataset.id);

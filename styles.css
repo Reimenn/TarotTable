@@ -141,7 +141,7 @@ main:after {
     padding: 5px 10px; background: #a8bcd6; border: 0; border-radius: 3px; color: #14161a;
     font: 11px 'Noto Sans SC', sans-serif; cursor: pointer; box-shadow: 0 2px 6px rgba(0, 0, 0, .4)
 }
-.flip-btn svg { width: 13px; height: 13px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round }
+.flip-btn img { width: 13px; height: 13px; flex: none; filter: brightness(0) invert(9%) }
 .flip-btn:hover { background: #c2d2e6 }
 .face-label {
     position: absolute; bottom: 0; left: 0; right: 0; padding: var(--card-label-padding); text-align: center;
